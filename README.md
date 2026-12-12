@@ -28,3 +28,9 @@ The oldest deadline runs first, with sampling first on a tie. A busy device coal
 Select **Field station challenge** in the dashboard. Tune the sampling and radio intervals to maximise completed radio jobs over one day. The station must collect at least 280 samples without shutting down or rejecting a job. Each attempt starts with the same hardware and energy budget. The browser keeps attempts and the best qualifying score until you reload the page.
 
 The interface uses HTML and CSS in `dashboard.html`. The browser logic in `dashboard.js` draws the SVG chart and sends JSON to the local Python server in `app.py`. Free runs use `POST /run`. To develop the challenge interface independently, read the fixed settings and sample target from `GET /mission`, then send just `sample-s` and `transmit-s` to `POST /mission`. The response contains the usual simulation statistics plus `mission.qualified`, `mission.target_samples` and `mission.score` (null when disqualified). The same backend is callable directly through `harvestsim.mission.run_mission` for schedule experiments.
+
+The workbench renders selectable 3D meshes locally with WebGL. Drag or use the arrow keys to orbit, use the wheel or zoom buttons to zoom, and click a part to inspect its simulated readings. The compiled viewer is included. To rebuild after editing its TypeScript source:
+
+```sh
+npx --package typescript@5.8.3 tsc station.ts --strict --target ES2020 --module ES2020
+```

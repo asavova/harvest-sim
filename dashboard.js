@@ -91,11 +91,11 @@ function inspectComponent(reading) {
   };
   [$('part-title').textContent, $('part-help').textContent] = components[selectedPart];
   [$('part-value').textContent, $('part-detail').textContent] = values[selectedPart];
-  for (const pin of document.querySelectorAll('.pin')) {
+  for (const pin of document.querySelectorAll('[data-part]')) {
     pin.setAttribute('aria-pressed', String(pin.dataset.part === selectedPart));
   }
 }
-for (const pin of document.querySelectorAll('.pin')) {
+for (const pin of document.querySelectorAll('[data-part]')) {
   pin.addEventListener('click', () => {
     selectedPart = pin.dataset.part;
     if (stationReadings) updateInstrument();

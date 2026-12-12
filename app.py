@@ -25,11 +25,9 @@ class Dashboard(BaseHTTPRequestHandler):
         if self.path == '/mission':
             self.reply(200, json.dumps({'fixed': FIXED, 'target_samples': MIN_SAMPLES}).encode(), 'application/json')
             return
-        if self.path == '/station.webp':
-            self.reply(200, PAGE.with_name('station.webp').read_bytes(), 'image/webp')
-            return
-        if self.path == '/dashboard.js':
-            self.reply(200, PAGE.with_suffix('.js').read_bytes(), 'text/javascript; charset=utf-8')
+        if self.path in ('/dashboard.js', '/station.js'):
+            script = PAGE.with_name(self.path[1:])
+            self.reply(200, script.read_bytes(), 'text/javascript; charset=utf-8')
             return
         if self.path != '/':
             self.send_error(404)
