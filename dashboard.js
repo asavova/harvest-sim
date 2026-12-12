@@ -70,7 +70,34 @@ function drawEnergy(trace, duration) {
   $('end').textContent = 'Day ' + fmt(duration / 86400000);
 }
 
+let stationReadings;
+let runDuration;
+function updateInstrument() {
+  const reading = stationReadings.readings[Number($('replay').value)];
+  const percentage = 100 * reading.charge_nj / stationReadings.capacity_nj;
+  $('state').textContent = reading.state;
+  $('percent').textContent = percentage.toFixed(1) + '%';
+  $('meter').value = percentage;
+  $('input-power').textContent = fmt(reading.input_uw) + ' µW';
+  $('load').textContent = fmt(reading.load_uw) + ' µW';
+  $('energy').textContent = fmt(reading.charge_nj / 1e9) + ' J';
+  const date = Math.floor(reading.time_ms / 86400000);
+  const time = new Date(reading.time_ms % 86400000).toISOString().slice(11, 23);
+  $('clock').textContent = 'Day ' + date + ' · ' + time;
+  $('replay').setAttribute('aria-valuetext', $('clock').textContent);
+  const x = 5 + 690 * reading.time_ms / (runDuration || 1);
+  $('cursor').setAttribute('x1', x);
+  $('cursor').setAttribute('x2', x);
+}
+$('replay').addEventListener('input', updateInstrument);
+
 function showResults(result) {
+  stationReadings = result.station;
+  runDuration = result.duration_ms;
+  $('replay').max = stationReadings.readings.length - 1;
+  $('replay').value = $('replay').max;
+  $('replay').disabled = stationReadings.readings.length < 2;
+  updateInstrument();
   $('charge').textContent = fmt(result.charge / 1e9) + ' J';
   $('samples').textContent = fmt(result.samples);
   $('tx').textContent = fmt(result.transmissions);

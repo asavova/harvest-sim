@@ -62,3 +62,12 @@ class SimulationTests(unittest.TestCase):
             self.assertEqual(a[key], b[key])
         self.assertGreater(a['spilled'],0)
         self.assertEqual(15*10**9+a['harvested'],a['charge']+a['consumed']+a['spilled'])
+
+    def test_station_observations_share_the_fleet_clock(self):
+        r = simulate({'devices':2, 'days':1, 'initial-j':0, 'harvest-uw':0}, 4)
+        readings = r['station']['readings']
+        self.assertEqual([o['time_ms'] for o in readings], [t for t, _ in r['trace']])
+        self.assertTrue(all(o['state'] == 'Shutdown' and o['charge_nj'] == 0 for o in readings))
+        r = simulate({'devices':2, 'days':1}, 4)
+        for o, (_, charge) in zip(r['station']['readings'], r['trace']):
+            self.assertEqual(2 * o['charge_nj'], charge)

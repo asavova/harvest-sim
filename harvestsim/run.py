@@ -36,7 +36,14 @@ def simulate(options, points=0):
     clock = Engine()
     devices = [Device(clock, hw, initial, *periods) for _ in range(count)]
     trace = [(0, initial * count)]
+    station = devices[0]
+
+    def read_station():
+        return {'time_ms': clock.now, 'charge_nj': station.charge, 'state': station.state.value,
+                'load_uw': station.power, 'input_uw': station.input}
+
     if points:
+        readings = [read_station()]
         for i in range(1, points + 1):
             t = end * i // points
             if t == trace[-1][0]:
@@ -45,10 +52,13 @@ def simulate(options, points=0):
             for device in devices:
                 device.settle()
             trace.append((t, sum(d.charge for d in devices)))
+            readings.append(read_station())
     clock.run_until(end)
     for d in devices:
         d.settle()
     totals = {key: sum(getattr(d, key) for d in devices) for key in FIELDS}
+    if points:
+        totals['station'] = {'id': 1, 'capacity_nj': hw.storage.capacity, 'readings': readings}
     return dict(totals, events=clock.executed, devices=count, duration_ms=end, trace=trace,
                 elapsed=perf_counter() - start)
 

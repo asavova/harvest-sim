@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>HarvestSim · Fleet simulation</title>
+<title>HarvestSim · Station monitor</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f4ed;color:#172e29;font:15px/1.5 system-ui,sans-serif}
 header{background:#183d33;color:white;padding:18px max(5vw,20px);display:flex;align-items:center;gap:12px;font-size:21px;font-weight:700}
@@ -14,10 +14,20 @@ strong{display:block;font-size:clamp(20px,3vw,34px);letter-spacing:-.05em;font-v
 .chart{background:#173c32;color:#fff}.chart small{color:#d8e6d9}svg{display:block;width:100%;height:auto;margin:12px 0 0}.axis{display:flex;justify-content:space-between;font-size:12px;color:#d8e6d9}
 dl{display:grid;grid-template-columns:1fr auto;margin:0}dt,dd{margin:0;padding:7px 0;border-bottom:1px solid #e8ebe4}dd{text-align:right;font-variant-numeric:tabular-nums}
 @media(max-width:730px){.layout{grid-template-columns:1fr}main{padding:18px 12px}.cards{gap:5px}.cards article{padding:9px}.cards span{font-size:11px}}
+
+.instrument{padding:0;overflow:hidden;background:#e3e7df;border:1px solid #aeb8ac;box-shadow:0 2px 6px #18322814}
+.plate,.channels,.replay{padding:13px 20px}.plate,.replay{display:flex;align-items:center;justify-content:space-between;gap:8px}.plate h2{margin:0}.plate span,.replay output{font:13px monospace}
+.screen{background:#192d2c;color:#bcf5dc;margin:0 12px;border:4px solid #52625a;border-radius:6px;display:grid;grid-template-columns:1.6fr 1fr;gap:12px;padding:20px;box-shadow:inset 0 2px 8px #0007}.screen strong,.channels b{font-family:ui-monospace,monospace}.screen small{color:#c3d7ce}.screen strong{line-height:1.3}.storage meter{width:100%;height:16px;accent-color:#9bd3aa}.channels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.channels small,.channels b{display:block}.channels b{font-size:17px}.replay{flex-wrap:wrap;border-top:1px solid #c1cabe}.replay label{margin:0}.replay input{padding:0;accent-color:#29644f;cursor:pointer}.cards strong{overflow-wrap:anywhere}
+@media(max-width:730px){.screen{padding:14px}.channels,.plate,.replay{padding:12px}}
 </style>
-<header><span class="mark" aria-hidden="true">ϟ</span> HarvestSim</header><main><h1>Fleet simulation</h1>
+<header><span class="mark" aria-hidden="true">ϟ</span> HarvestSim</header><main><h1>Field station monitor</h1>
 <div class="layout"><form><h2>Run settings</h2><label for="mode">Scenario</label><select id="mode"><option value="free">Free simulation</option><option value="mission">Field station challenge</option></select><p id="brief" hidden></p><div id="inputs"></div><button>Run simulation</button><p id="status" role="status"></p></form>
-<section><div class="cards"><article><span>Final charge</span><strong id="charge">—</strong></article><article><span>Samples</span><strong id="samples">—</strong></article><article><span>Transmissions</span><strong id="tx">—</strong></article></div>
-<article class="chart"><h2>Stored energy</h2><small id="range">Fleet total · joules</small><svg viewBox="0 0 700 190" role="img" aria-label="Fleet stored energy across simulated time"><path d="M5 10H695 M5 95H695 M5 180H695" stroke="#4b6759" fill="none"/><polygon id="fill" fill="#709245" opacity=".4"/><polyline id="line" stroke="#d4f18e" stroke-width="3" fill="none"/></svg><div class="axis"><span>Day 0</span><span id="end"></span></div></article>
+<section><article class="instrument">
+<div class="plate"><h2>Station 01</h2><span>Telemetry replay</span></div>
+<div class="screen"><div><small>Operating state</small><strong id="state">—</strong></div><div class="storage"><small>Energy storage</small><strong id="percent">—</strong><meter id="meter" aria-label="Station charge" min="0" max="100" value="0"></meter></div></div>
+<div class="channels"><div><small>Harvester input</small><b id="input-power">—</b></div><div><small>Device load</small><b id="load">—</b></div><div><small>Stored energy</small><b id="energy">—</b></div></div>
+<div class="replay"><label for="replay">Observation time</label><output id="clock" for="replay">—</output><input id="replay" type="range" min="0" max="0" value="0" disabled></div>
+</article><div class="cards"><article><span>Fleet final charge</span><strong id="charge">—</strong></article><article><span>Samples</span><strong id="samples">—</strong></article><article><span>Transmissions</span><strong id="tx">—</strong></article></div>
+<article class="chart"><h2>Fleet energy history</h2><small id="range">Fleet total · joules</small><svg viewBox="0 0 700 190" role="img" aria-label="Fleet stored energy across simulated time"><path d="M5 10H695 M5 95H695 M5 180H695" stroke="#4b6759" fill="none"/><polygon id="fill" fill="#709245" opacity=".4"/><line id="cursor" x1="695" x2="695" y1="8" y2="180" stroke="#f4cb82" stroke-dasharray="4 4"/><polyline id="line" stroke="#d4f18e" stroke-width="3" fill="none"/></svg><div class="axis"><span>Day 0</span><span id="end"></span></div></article>
 <article id="history" hidden><h2>Field station attempts</h2><p id="best"></p><table><thead><tr><th>Sample / radio (s)</th><th>Samples</th><th>Radio jobs</th><th>Outcome</th></tr></thead><tbody id="attempts"></tbody></table></article><article><h2>Run statistics</h2><dl id="stats"></dl></article></section></div></main>
 <script src="/dashboard.js"></script></html>
