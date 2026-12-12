@@ -72,8 +72,39 @@ function drawEnergy(trace, duration) {
 
 let stationReadings;
 let runDuration;
+let selectedPart = 'battery';
+const components = {
+  panel: ['Solar panel', 'The simulator supplies constant electrical power throughout this run.'],
+  board: ['Controller board', 'Inspect the operating state and total device load at this observation.'],
+  battery: ['Battery pack', 'Inspect stored energy at this point in the run.'],
+  radio: ['Radio antenna', 'Inspect whether the radio is transmitting or receiving at this observation.']
+};
+
+function inspectComponent(reading) {
+  const capacity = stationReadings.capacity_nj;
+  const radioActive = ['Transmission', 'Reception'].includes(reading.state);
+  const values = {
+    panel: [fmt(reading.input_uw) + ' µW', 'Electrical input'],
+    board: [reading.state, 'Device load · ' + fmt(reading.load_uw) + ' µW'],
+    battery: [(100 * reading.charge_nj / capacity).toFixed(1) + '%', fmt(reading.charge_nj / 1e9) + ' J of ' + fmt(capacity / 1e9) + ' J'],
+    radio: [radioActive ? reading.state : 'Idle', 'Station state · ' + reading.state]
+  };
+  [$('part-title').textContent, $('part-help').textContent] = components[selectedPart];
+  [$('part-value').textContent, $('part-detail').textContent] = values[selectedPart];
+  for (const pin of document.querySelectorAll('.pin')) {
+    pin.setAttribute('aria-pressed', String(pin.dataset.part === selectedPart));
+  }
+}
+for (const pin of document.querySelectorAll('.pin')) {
+  pin.addEventListener('click', () => {
+    selectedPart = pin.dataset.part;
+    if (stationReadings) updateInstrument();
+  });
+}
+
 function updateInstrument() {
   const reading = stationReadings.readings[Number($('replay').value)];
+  inspectComponent(reading);
   const percentage = 100 * reading.charge_nj / stationReadings.capacity_nj;
   $('state').textContent = reading.state;
   $('percent').textContent = percentage.toFixed(1) + '%';
