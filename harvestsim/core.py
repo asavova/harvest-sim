@@ -132,6 +132,7 @@ class Device:
         self.required = tuple(self._reserve(job) for job in self.jobs)
         self.power = self.harvested = self.consumed = self.spilled = 0
         self.samples = self.transmissions = self.rejected = self.shutdowns = self.recoveries = 0
+        self.energy_by_state = dict.fromkeys(State, 0)
         self._dispatch()
 
     def _reserve(self, job):
@@ -147,7 +148,10 @@ class Device:
         generated, demand = self.input * dt, self.power * dt
         self.harvested += generated
         available = self.charge + generated
-        self.consumed += min(available, demand)
+        delivered = min(available, demand)
+        self.consumed += delivered
+        if dt:
+            self.energy_by_state[self.state] += delivered
         remaining = max(0, available - demand)
         self.charge = min(self.hw.storage.capacity, remaining)
         self.spilled += remaining - self.charge

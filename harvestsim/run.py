@@ -2,7 +2,7 @@ import argparse
 import json
 from decimal import Decimal, InvalidOperation
 from time import perf_counter
-from .core import Device, Engine, Hardware, integer
+from .core import Device, Engine, Hardware, State, integer
 
 DEFAULTS = {'devices': '1000', 'days': '30', 'capacity-j': '10', 'initial-j': '5',
             'harvest-uw': '20', 'sample-s': '300', 'transmit-s': '900'}
@@ -57,6 +57,9 @@ def simulate(options, points=0):
     for d in devices:
         d.settle()
     totals = {key: sum(getattr(d, key) for d in devices) for key in FIELDS}
+    totals['consumed_by_state_nj'] = {
+        state.value: sum(device.energy_by_state[state] for device in devices) for state in State
+    }
     if points:
         totals['station'] = {'id': 1, 'capacity_nj': hw.storage.capacity, 'readings': readings}
     return dict(totals, events=clock.executed, devices=count, duration_ms=end, trace=trace,

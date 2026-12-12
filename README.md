@@ -34,3 +34,7 @@ The workbench renders selectable 3D meshes locally with WebGL. Drag or use the a
 ```sh
 npx --package typescript@5.8.3 tsc station.ts --strict --target ES2020 --module ES2020
 ```
+
+## Component reference cases
+
+Run `python -m harvestsim.examples` to compare simulated and expected results for radio energy admission, storage saturation and cold-start recovery. Each case uses the standard simulated hardware profile. Energy values in the output are nanojoules. The command exits with a nonzero status on a mismatch. Fleet runs also return `consumed_by_state_nj`, including energy spent on unfinished operations at the simulation horizon.
