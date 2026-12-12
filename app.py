@@ -6,6 +6,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Lock, Timer
 from urllib.parse import urlsplit
+from harvestsim.mission import FIXED, MIN_SAMPLES, run_mission
 from harvestsim.run import DEFAULTS, simulate, scaled
 
 PAGE = Path(__file__).with_name('dashboard.html')
@@ -21,13 +22,19 @@ class Dashboard(BaseHTTPRequestHandler):
         self.wfile.write(content)
 
     def do_GET(self):
+        if self.path == '/mission':
+            self.reply(200, json.dumps({'fixed': FIXED, 'target_samples': MIN_SAMPLES}).encode(), 'application/json')
+            return
+        if self.path == '/dashboard.js':
+            self.reply(200, PAGE.with_suffix('.js').read_bytes(), 'text/javascript; charset=utf-8')
+            return
         if self.path != '/':
             self.send_error(404)
             return
         self.reply(200, PAGE.read_bytes(), 'text/html; charset=utf-8')
 
     def do_POST(self):
-        if self.path != '/run':
+        if self.path not in ('/run', '/mission'):
             self.send_error(404)
             return
         origin = self.headers.get('Origin')
@@ -42,11 +49,16 @@ class Dashboard(BaseHTTPRequestHandler):
             if not 0 < length <= 2048:
                 raise ValueError('Invalid request size')
             cfg = json.loads(self.rfile.read(length))
-            if not isinstance(cfg, dict) or set(cfg) != set(DEFAULTS):
+            if not isinstance(cfg, dict):
+                raise ValueError('Expected a settings object')
+            if self.path == '/mission':
+                data = run_mission(cfg, points=96)
+            elif set(cfg) != set(DEFAULTS):
                 raise ValueError('Specify all seven simulation parameters')
-            if scaled(cfg['devices'], 1) > 10000:
+            elif scaled(cfg['devices'], 1) > 10000:
                 raise ValueError('The dashboard supports up to 10,000 devices per run')
-            data = simulate(cfg, points=96)
+            else:
+                data = simulate(cfg, points=96)
             self.reply(200, json.dumps(data).encode(), 'application/json')
         except (ValueError, TypeError) as exc:
             self.reply(400, str(exc).encode(), 'text/plain')

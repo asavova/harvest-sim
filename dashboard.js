@@ -1,0 +1,121 @@
+
+const $=id=>document.getElementById(id);
+const fields=[['devices','Devices',10,1,1],['days','Duration (days)',1,0,'any'],['capacity-j','Capacity per device (J)',10,.005,'any'],['initial-j','Initial charge per device (J)',5,0,'any'],['harvest-uw','Harvest per device (µW)',20,0,1],['sample-s','Sampling interval (s)',300,.001,.001],['transmit-s','Transmission interval (s)',900,.001,.001]];
+for(const [key,name,value,min,step] of fields){const label=document.createElement('label'),input=document.createElement('input');label.htmlFor=input.id=input.name=key;label.textContent=name;Object.assign(input,{type:'number',value,min,step,required:true});$('inputs').append(label,input)}
+const form=document.querySelector('form'),button=form.querySelector('button'),fmt=n=>n.toLocaleString('en',{maximumFractionDigits:6});
+const mode = $('mode');
+let freeSettings = {};
+let bestScore = null;
+function recordAttempt(result, settings) {
+  const mission = result.mission;
+  if (mission.qualified && (bestScore === null || mission.score > bestScore)) {
+    bestScore = mission.score;
+  }
+  $('best').textContent = bestScore === null ? 'No qualifying run yet.' : 'Best qualifying run: ' + bestScore + ' completed radio jobs.';
+  const reasons = [];
+  if (result.samples < mission.target_samples) reasons.push('Sample target missed');
+  if (result.rejected) reasons.push(result.rejected + ' rejected');
+  if (result.shutdowns) reasons.push(result.shutdowns + ' shutdowns');
+  const row = $('attempts').insertRow(0);
+  for (const value of [settings['sample-s'] + ' / ' + settings['transmit-s'], result.samples,
+                       result.transmissions, mission.qualified ? 'Qualified' : reasons.join(', ')]) {
+    row.insertCell().textContent = value;
+  }
+}
+
+async function changeMode() {
+  const mission = mode.value === 'mission';
+  if (mission) {
+    freeSettings = Object.fromEntries(new FormData(form));
+    mode.disabled = button.disabled = true;
+    try {
+      const response = await fetch('/mission');
+      if (!response.ok) throw Error('Could not load challenge');
+      const rules = await response.json();
+      for (const [key, value] of Object.entries(rules.fixed)) {
+        $(key).value = value;
+        $(key).readOnly = true;
+      }
+      $('sample-s').value = 300;
+      $('transmit-s').value = 900;
+      $('brief').textContent = 'Keep one field station running for 24 hours. Collect at least ' +
+        rules.target_samples + ' samples with zero shutdowns and zero rejected jobs. How many radio jobs can you complete?';
+    } catch (error) {
+      mode.value = 'free';
+      $('status').textContent = error.message;
+      mode.disabled = button.disabled = false;
+      return;
+    }
+  } else {
+    for (const [key, value] of Object.entries(freeSettings)) {
+      $(key).readOnly = false;
+      $(key).value = value;
+    }
+  }
+  $('brief').hidden = $('history').hidden = !mission;
+  await run();
+}
+mode.addEventListener('change', changeMode);
+function drawEnergy(trace, duration) {
+  const values = trace.map(point => point[1] / 1e9);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  const coords = trace.map(([time, energy]) => [
+    5 + 690 * time / (duration || 1),
+    high === low ? 95 : 180 - 170 * (energy / 1e9 - low) / (high - low)
+  ]);
+  $('line').setAttribute('points', coords.join(' '));
+  $('fill').setAttribute('points', [[5, 180], ...coords, [coords.at(-1)[0], 180]].join(' '));
+  $('range').textContent = 'Fleet total · ' + fmt(low) + ' to ' + fmt(high) + ' J';
+  $('end').textContent = 'Day ' + fmt(duration / 86400000);
+}
+
+function showResults(result) {
+  $('charge').textContent = fmt(result.charge / 1e9) + ' J';
+  $('samples').textContent = fmt(result.samples);
+  $('tx').textContent = fmt(result.transmissions);
+  drawEnergy(result.trace, result.duration_ms);
+  const rows = [
+    ['Harvested', fmt(result.harvested / 1e9) + ' J'],
+    ['Consumed', fmt(result.consumed / 1e9) + ' J'],
+    ['Spilled at capacity', fmt(result.spilled / 1e9) + ' J'],
+    ['Rejected jobs', fmt(result.rejected)], ['Shutdowns', fmt(result.shutdowns)],
+    ['Recoveries', fmt(result.recoveries)], ['Events executed', fmt(result.events)]
+  ];
+  $('stats').replaceChildren();
+  for (const [label, value] of rows) {
+    const term = document.createElement('dt');
+    const definition = document.createElement('dd');
+    term.textContent = label;
+    definition.textContent = value;
+    $('stats').append(term, definition);
+  }
+  $('status').textContent = 'Completed in ' + fmt(result.elapsed) + ' s · ' +
+    fmt(result.devices) + (result.devices === 1 ? ' device' : ' devices');
+}
+
+async function run(event) {
+  if (event) event.preventDefault();
+  mode.disabled = button.disabled = true;
+  $('status').textContent = 'Simulating…';
+  try {
+    const settings = Object.fromEntries(new FormData(form));
+    const mission = mode.value === 'mission';
+    const payload = mission ? {
+      'sample-s': settings['sample-s'], 'transmit-s': settings['transmit-s']
+    } : settings;
+    const response = await fetch(mission ? '/mission' : '/run', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
+    });
+    if (!response.ok) throw Error(await response.text());
+    const result = await response.json();
+    if (mission) recordAttempt(result, settings);
+    showResults(result);
+  } catch (error) {
+    $('status').textContent = 'Run failed. ' + error.message;
+  } finally {
+    mode.disabled = button.disabled = false;
+  }
+}
+form.addEventListener('submit', run);
+run();

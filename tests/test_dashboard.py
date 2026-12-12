@@ -32,3 +32,14 @@ class DashboardTests(unittest.TestCase):
         response = self.client.getresponse()
         self.assertEqual(response.status, 400)
         self.assertIn(b'exceeds capacity', response.read())
+
+    def test_mission_contract(self):
+        self.client.request('GET', '/mission')
+        rules = json.load(self.client.getresponse())
+        self.assertEqual(rules['fixed']['devices'], '1')
+        self.client.request('POST', '/mission', json.dumps({'sample-s':300, 'transmit-s':1800}),
+                            {'Content-Type':'application/json'})
+        r = json.load(self.client.getresponse())
+        self.assertEqual(r['mission']['target_samples'], rules['target_samples'])
+        self.assertTrue(r['mission']['qualified'])
+        self.assertEqual(len(r['trace']), 97)

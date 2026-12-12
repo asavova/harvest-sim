@@ -6,7 +6,7 @@ header{background:#183d33;color:white;padding:18px max(5vw,20px);display:flex;al
 .mark{background:#d6ee8a;color:#173b31;border-radius:8px;padding:0 10px;font-size:25px}main{max-width:1220px;margin:auto;padding:30px 24px}
 h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.055em;margin:0 0 22px}h2{font-size:20px;margin:0 0 14px;letter-spacing:-.03em}
 .layout{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px;align-items:start}article,form{padding:22px;border:1px solid #d5dad0;background:#fff;border-radius:14px}
-label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}input{width:100%;font:inherit;border:1px solid #b9c6bb;border-radius:6px;padding:7px 10px;color:inherit;background:#fcfcf8}
+select{width:100%;padding:9px;border-radius:6px;color:inherit;background:white} input:read-only{background:#edf1e9;color:#43594d}table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:7px 3px;border-bottom:1px solid #ddd}label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}input{width:100%;font:inherit;border:1px solid #b9c6bb;border-radius:6px;padding:7px 10px;color:inherit;background:#fcfcf8}
 button{border:0;border-radius:7px;background:#224d3f;color:white;font:600 15px system-ui;width:100%;padding:12px;margin-top:18px;cursor:pointer}button:disabled{opacity:.65}
 section{display:grid;gap:14px}#status{font-size:13px;color:#415a51;margin:.6em 0 0;overflow-wrap:anywhere}
 .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cards article{padding:15px}.cards span,small{font-size:13px;color:#52655b}
@@ -16,24 +16,8 @@ dl{display:grid;grid-template-columns:1fr auto;margin:0}dt,dd{margin:0;padding:7
 @media(max-width:730px){.layout{grid-template-columns:1fr}main{padding:18px 12px}.cards{gap:5px}.cards article{padding:9px}.cards span{font-size:11px}}
 </style>
 <header><span class="mark" aria-hidden="true">ϟ</span> HarvestSim</header><main><h1>Fleet simulation</h1>
-<div class="layout"><form><h2>Run settings</h2><div id="inputs"></div><button>Run simulation</button><p id="status" role="status"></p></form>
+<div class="layout"><form><h2>Run settings</h2><label for="mode">Scenario</label><select id="mode"><option value="free">Free simulation</option><option value="mission">Field station challenge</option></select><p id="brief" hidden></p><div id="inputs"></div><button>Run simulation</button><p id="status" role="status"></p></form>
 <section><div class="cards"><article><span>Final charge</span><strong id="charge">—</strong></article><article><span>Samples</span><strong id="samples">—</strong></article><article><span>Transmissions</span><strong id="tx">—</strong></article></div>
 <article class="chart"><h2>Stored energy</h2><small id="range">Fleet total · joules</small><svg viewBox="0 0 700 190" role="img" aria-label="Fleet stored energy across simulated time"><path d="M5 10H695 M5 95H695 M5 180H695" stroke="#4b6759" fill="none"/><polygon id="fill" fill="#709245" opacity=".4"/><polyline id="line" stroke="#d4f18e" stroke-width="3" fill="none"/></svg><div class="axis"><span>Day 0</span><span id="end"></span></div></article>
-<article><h2>Run statistics</h2><dl id="stats"></dl></article></section></div></main>
-<script>
-const $=id=>document.getElementById(id);
-const fields=[['devices','Devices',10,1,1],['days','Duration (days)',1,0,'any'],['capacity-j','Capacity per device (J)',10,.005,'any'],['initial-j','Initial charge per device (J)',5,0,'any'],['harvest-uw','Harvest per device (µW)',20,0,1],['sample-s','Sampling interval (s)',300,.001,.001],['transmit-s','Transmission interval (s)',900,.001,.001]];
-for(const [key,name,value,min,step] of fields){const label=document.createElement('label'),input=document.createElement('input');label.htmlFor=input.id=input.name=key;label.textContent=name;Object.assign(input,{type:'number',value,min,step,required:true});$('inputs').append(label,input)}
-const form=document.querySelector('form'),button=form.querySelector('button'),fmt=n=>n.toLocaleString('en',{maximumFractionDigits:6});
-async function run(e){if(e)e.preventDefault();button.disabled=true;$('status').textContent='Simulating…';
-try{const cfg=Object.fromEntries(new FormData(form)),response=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)});
-if(!response.ok)throw Error(await response.text());const r=await response.json();$('charge').textContent=fmt(r.charge/1e9)+' J';$('samples').textContent=fmt(r.samples);$('tx').textContent=fmt(r.transmissions);
-const ys=r.trace.map(p=>p[1]/1e9),lo=Math.min(...ys),hi=Math.max(...ys);
-const coords=r.trace.map(([t,v])=>[5+690*t/(r.duration_ms||1),hi===lo?95:180-170*(v/1e9-lo)/(hi-lo)]);
-$('line').setAttribute('points',coords.join(' '));$('fill').setAttribute('points',[[5,180],...coords,[coords.at(-1)[0],180]].join(' '));
-$('range').textContent='Fleet total · '+fmt(lo)+' to '+fmt(hi)+' J';$('end').textContent='Day '+fmt(r.duration_ms/86400000);
-$('stats').replaceChildren();for(const [label,value] of [['Harvested',fmt(r.harvested/1e9)+' J'],['Consumed',fmt(r.consumed/1e9)+' J'],['Spilled at capacity',fmt(r.spilled/1e9)+' J'],['Rejected jobs',fmt(r.rejected)],['Shutdowns',fmt(r.shutdowns)],['Recoveries',fmt(r.recoveries)],['Events executed',fmt(r.events)]]){const k=document.createElement('dt'),v=document.createElement('dd');k.textContent=label;v.textContent=value;$('stats').append(k,v)}
-$('status').textContent=r.devices+' devices · '+cfg.days+' days · '+fmt(r.elapsed)+' s';
-}catch(err){$('status').textContent='Run failed. '+err.message}finally{button.disabled=false}}
-form.addEventListener('submit',run);run();
-</script></html>
+<article id="history" hidden><h2>Field station attempts</h2><p id="best"></p><table><thead><tr><th>Sample / radio (s)</th><th>Samples</th><th>Radio jobs</th><th>Outcome</th></tr></thead><tbody id="attempts"></tbody></table></article><article><h2>Run statistics</h2><dl id="stats"></dl></article></section></div></main>
+<script src="/dashboard.js"></script></html>
