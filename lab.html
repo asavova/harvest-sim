@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Engineering lab · HarvestSim</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f4f3ed;
+        color: #173b31;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      header {
+        background: #19392f;
+        color: #fff;
+        padding: 1rem max(1rem, 5vw);
+      }
+      header a {
+        color: inherit;
+      }
+      main {
+        max-width: 1120px;
+        padding: 1rem;
+        margin: auto;
+      }
+      h1 {
+        font-size: clamp(2rem, 4vw, 3rem);
+        margin: 0.5rem 0 1rem;
+      }
+      h2 {
+        margin: 0 0 0.7rem;
+        font-size: 1.2rem;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: minmax(210px, 1fr) minmax(0, 2.2fr);
+        gap: 1rem;
+        align-items: start;
+      }
+      article,
+      form {
+        background: #fff;
+        border: 1px solid #ccd7cc;
+        border-radius: 12px;
+        padding: 1rem;
+        margin-bottom: 1rem;
+      }
+      label {
+        display: block;
+        margin: 0.7rem 0 0.2rem;
+      }
+      input,
+      button,
+      select {
+        font: inherit;
+        border: 1px solid #aebeb3;
+        border-radius: 6px;
+        padding: 0.45rem;
+        width: 100%;
+      }
+      button {
+        background: #21513e;
+        color: white;
+        cursor: pointer;
+        margin-top: 1rem;
+      }
+      button:disabled {
+        opacity: 0.55;
+      }
+      table {
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        width: 100%;
+        font-size: 0.88rem;
+      }
+      td,
+      th {
+        padding: 0.4rem;
+        border-bottom: 1px solid #dee4db;
+        text-align: right;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      .scroll {
+        overflow: auto;
+      }
+      canvas {
+        width: 100%;
+        height: 220px;
+        display: block;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 0.25rem;
+      }
+      dd {
+        margin: 0;
+        font-variant-numeric: tabular-nums;
+      }
+      [role="status"] {
+        min-height: 1.5em;
+      }
+      @media (max-width: 700px) {
+        .grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header><a href="/">HarvestSim workbench</a></header>
+    <main>
+      <h1>Engineering lab</h1>
+      <div class="grid">
+        <form>
+          <h2>Experiment</h2>
+          <label for="scenario">Reference deployment</label>
+          <select id="scenario"></select>
+          <label for="group">Device group</label>
+          <select id="group"></select>
+          <label for="sampling">Sample period (ms)</label>
+          <input id="sampling" type="number" step="1" min="1" required />
+          <label for="radio">Radio period (ms)</label>
+          <input id="radio" type="number" step="1" min="1" required />
+          <button id="submit" disabled>Run experiment</button>
+          <p id="status" role="status"></p>
+        </form>
+        <section id="results" hidden>
+          <article>
+            <h2 id="run-name"></h2>
+            <p id="scope"></p>
+            <dl id="metrics"></dl>
+          </article>
+          <article>
+            <h2>Group charge history</h2>
+            <label for="view-group">Inspect group</label>
+            <select id="view-group"></select>
+            <canvas
+              id="chart"
+              aria-label="Stored energy in joules versus elapsed simulation time"
+            ></canvas>
+            <label for="sample-index">Observation</label>
+            <input id="sample-index" type="range" min="0" value="0" />
+            <output id="reading" for="sample-index"></output>
+          </article>
+          <article>
+            <h2>Delivery accounting</h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Group</th>
+                    <th>Created</th>
+                    <th>Delivered</th>
+                    <th>Expired</th>
+                    <th>Dropped</th>
+                    <th>Pending</th>
+                  </tr>
+                </thead>
+                <tbody id="delivery"></tbody>
+              </table>
+            </div>
+          </article>
+          <article>
+            <h2>Recent device events</h2>
+            <div class="scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Time (s)</th>
+                    <th>Event</th>
+                    <th>State</th>
+                    <th>Charge (mJ)</th>
+                  </tr>
+                </thead>
+                <tbody id="events"></tbody>
+              </table>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="/lab.js"></script>
+  </body>
+</html>
