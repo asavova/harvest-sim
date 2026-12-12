@@ -1,0 +1,25 @@
+# Python bytecode, environments and tool caches
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local TypeScript tooling
+node_modules/
+*.tsbuildinfo
+
+# Local experiment archives and SQLite working files
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+
+# Operating system metadata
+.DS_Store
+Thumbs.db
